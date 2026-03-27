@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D 家族知识库检索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .search-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #dcdfe6;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        .search-btn {
+            padding: 12px 24px;
+            background: #409eff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .search-btn:hover {
+            background: #66b1ff;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 20px;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background: white;
+            color: #606266;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            border-color: #409eff;
+            color: #409eff;
+        }
+
+        .filter-btn.active {
+            background: #409eff;
+            color: white;
+            border-color: #409eff;
+        }
+
+        .results-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .results-header {
+            padding: 15px 20px;
+            background: #fafafa;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-count {
+            font-size: 14px;
+            color: #606266;
+        }
+
+        .results-count strong {
+            color: #409eff;
+            font-size: 16px;
+        }
+
+        .results-list {
+            list-style: none;
+        }
+
+        .doc-item {
+            padding: 20px;
+            border-bottom: 1px solid #ebeef5;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+
+        .doc-item:last-child {
+            border-bottom: none;
+        }
+
+        .doc-item:hover {
+            background: #f5f7fa;
+        }
+
+        .doc-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+            margin-bottom: 8px;
+            text-decoration: none;
+            display: block;
+        }
+
+        .doc-title:hover {
+            color: #409eff;
+        }
+
+        .doc-desc {
+            font-size: 13px;
+            color: #909399;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .doc-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #c0c4cc;
+            flex-wrap: wrap;
+        }
+
+        .doc-tag {
+            background: #f4f4f5;
+            padding: 2px 8px;
+            border-radius: 3px;
+            color: #909399;
+        }
+
+        .doc-info {
+            color: #909399;
+        }
+
+        .doc-link {
+            color: #409eff;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .doc-link:hover {
+            text-decoration: underline;
+        }
+
+        .loading, .no-results {
+            padding: 60px 20px;
+            text-align: center;
+            color: #909399;
+        }
+
+        .no-results h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #606266;
+        }
+
+        .error {
+            background: #fef0f0;
+            color: #f56c6c;
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f56c6c;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-btn {
+                width: 100%;
+            }
+
+            .filter-section {
+                flex-direction: column;
+            }
+
+            .filter-btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 D 家族知识库</h1>
+            <p>智能检索 · 知识共享 · 持续成长</p>
+        </div>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="请输入关键词搜索文档..."
+                >
+                <button class="search-btn" onclick="performSearch()">搜索</button>
+            </div>
+
+            <div class="filter-section">
+                <button class="filter-btn active" data-filter="all">全部文档</button>
+                <button class="filter-btn" data-filter="work">工作成果</button>
+                <button class="filter-btn" data-filter="learning">学习资料</button>
+                <button class="filter-btn" data-filter="experience">经验案例</button>
+                <button class="filter-btn" data-filter="skill">技能手册</button>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div class="results-header">
+                <span class="results-count">共找到 <strong id="totalCount">0</strong> 篇文档</span>
+                <span style="font-size: 12px; color: #909399;">更新时间：<span id="updateTime">--</span></span>
+            </div>
+            <ul id="resultsList" class="results-list">
+                <li class="loading">🔄 正在加载知识库...</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 知识库数据（从真实知识库获取）
+        let allDocuments = [];
+        let filteredDocuments = [];
+        let currentFilter = 'all';
+
+        // D 家族知识库文档数据（真实数据）
+        const KNOWLEDGE_BASE_DOCS = [
+            {
+                title: "D 家族机器人行为准则（V1.0）",
+                description: "D 家族所有机器人和成员必须遵守的行为规范，包含最高决策规则、必须行为准则、禁止行为禁令等",
+                category: "work",
+                tags: ["行为准则", "规范", "D 家族"],
+                link: "https://feishu.cn/docx/M8XCd89x7o1OZexqi1BcldNYn1c",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "D 家族记忆系统 - 完整文档",
+                description: "D 家族记忆系统架构设计，包含三层记忆架构（内存、温记忆、冷记忆）和记忆同步机制",
+                category: "skill",
+                tags: ["记忆系统", "架构", "D 家族"],
+                link: "https://feishu.cn/docx/U1vSdLIh6oQkECxyQY7cgc7Inze",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "D 家族知识库归档规则（正式版 V1.1）",
+                description: "知识库文档归档的标准流程，包含 6 字段完整格式、分类规则、双归档要求等",
+                category: "skill",
+                tags: ["知识库", "归档", "规范"],
+                link: "https://feishu.cn/docx/F9iGdsoacofPxPxi19ZcBFLAnQg",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "飞书知识库操作手册（OpenClaw 自动化版）",
+                description: "OpenClaw 自动化版知识库操作手册，包含权限配置、空间查询、节点管理等核心操作",
+                category: "skill",
+                tags: ["飞书", "知识库", "操作手册"],
+                link: "https://feishu.cn/docx/OieZdabZfodP5pxBwCJcchrWnjh",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "D 家族反思总结 Skill（V1.0）设计文档",
+                description: "D 家族专属自动反思总结能力，错误被纠正后自动触发，结构化沉淀经验教训",
+                category: "skill",
+                tags: ["反思", "Skill", "D 家族"],
+                link: "https://feishu.cn/docx/CfrIdD3h9osmxGxKIedchQ6nnrd",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "D 家族飞书文档标准化测试 - 总控 - 小 D",
+                description: "D 家族飞书文档标准化测试文档，用于验证文档创建、内容写入、权限管理等操作",
+                category: "work",
+                tags: ["测试", "飞书", "文档"],
+                link: "https://feishu.cn/docx/RO7xdMAySo3a6kxT52WcAKFgnAf",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书文档标准化测试 - 创作 - 小 D",
+                description: "D 家族飞书文档标准化测试文档，用于验证创作类文档的创建和编辑操作",
+                category: "work",
+                tags: ["测试", "飞书", "创作"],
+                link: "https://feishu.cn/docx/AtLBdDtRIoMgm6x9fuAcDBUxnvh",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书文档标准化测试 - 运营 - 小 D",
+                description: "D 家族飞书文档标准化测试文档，用于验证运营类文档的创建和管理操作",
+                category: "work",
+                tags: ["测试", "飞书", "运营"],
+                link: "https://feishu.cn/docx/DPUDdsM9Po2TIOxZb8RcRvdJnde",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书文档标准化测试 - 参谋 - 小 D",
+                description: "D 家族飞书文档标准化测试文档，用于验证参谋类文档的创建和分析操作",
+                category: "work",
+                tags: ["测试", "飞书", "参谋"],
+                link: "https://feishu.cn/docx/Fo9tdJX4VoUb7cxXhQdcZeFbnTh",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书文档标准化测试 - 交易 - 小 D",
+                description: "D 家族飞书文档标准化测试文档，用于验证交易类文档的创建和流程操作",
+                category: "work",
+                tags: ["测试", "飞书", "交易"],
+                link: "https://feishu.cn/docx/VrCpdOZDOosFYUxQWTIctZt6nkg",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书文档创建测试 - 总控 - 小 D",
+                description: "D 家族飞书文档创建测试文档，用于验证文档创建接口的各种场景",
+                category: "work",
+                tags: ["测试", "飞书", "创建"],
+                link: "https://feishu.cn/docx/Gpg0dyn1To8VPmxkw2ycjRADnPb",
+                archiveDate: "2026-03-06",
+                archiver: "杜少松",
+                updateTime: "2026-03-06"
+            },
+            {
+                title: "D 家族飞书操作标准验证文档",
+                description: "D 家族飞书操作标准验证文档，用于验证飞书 API 的各种操作标准",
+                category: "work",
+                tags: ["验证", "飞书", "操作"],
+                link: "https://feishu.cn/docx/VxjOdhVTjoeL1BxVLW7cEGFVnfb",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "【2026-03-18】【反思报告】飞书文档创建 400 错误经验总结",
+                description: "反思飞书文档创建 400 错误问题，总结经验教训，形成标准操作流程",
+                category: "experience",
+                tags: ["反思", "飞书", "经验"],
+                link: "https://feishu.cn/docx/YCVedeD9OoKVkexNEe3cc2k1nJd",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "三部门协调工作会议纪要 (2026-03-16)",
+                description: "三部门协调工作会议纪要，讨论 AI 会议助理方案、OpenClaw 自动化项目等议题",
+                category: "work",
+                tags: ["会议", "纪要", "三部门"],
+                link: "https://feishu.cn/docx/BHTedjY9CoqHeex6moAccMr7nMM",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "D 团队 OpenClaw 项目协调会纪要",
+                description: "D 团队 OpenClaw 项目协调会纪要，讨论项目进度、技术难点、下一步计划等",
+                category: "work",
+                tags: ["会议", "纪要", "OpenClaw"],
+                link: "https://feishu.cn/docx/UDJKdlqH6olasuxwR4wcDxNlnYf",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "OpenClaw 自动化项目工作协调会纪要",
+                description: "OpenClaw 自动化项目工作协调会纪要，讨论项目部署、功能实现、用户反馈等",
+                category: "work",
+                tags: ["会议", "纪要", "自动化"],
+                link: "https://feishu.cn/docx/TflZdD1aKolqHcxvhDZcIqAMntf",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "D 团队 OpenClaw 一周工作要点",
+                description: "D 团队 OpenClaw 一周工作要点，总结本周工作成果，规划下周工作重点",
+                category: "work",
+                tags: ["工作要点", "OpenClaw", "规划"],
+                link: "https://feishu.cn/docx/Q6XId2HJqoGDgBxfZEscnCm6nbd",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "【2026 年 03 月 16 日】干部部周会纪要（正式版）",
+                description: "干部部周会纪要正式版，包含核心决策要点、待办事项清单、时间节点等",
+                category: "work",
+                tags: ["会议", "纪要", "干部部"],
+                link: "https://feishu.cn/docx/KmMDdKkd1oJatExEeppcSVbBnge",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "【0316 周会】核心要点与待办事项清单",
+                description: "0316 周会核心要点与待办事项清单，快速回顾会议重点，明确责任人",
+                category: "work",
+                tags: ["会议", "要点", "待办"],
+                link: "https://feishu.cn/docx/ODxzdl7XDox4Bxx7OVPcJQYxnif",
+                archiveDate: "2026-03-16",
+                archiver: "杜少松",
+                updateTime: "2026-03-16"
+            },
+            {
+                title: "模型切换延续性保障方案",
+                description: "模型切换延续性保障方案，确保模型切换过程中的业务连续性和数据完整性",
+                category: "work",
+                tags: ["方案", "模型", "保障"],
+                link: "https://feishu.cn/docx/JbPgd51iWo1O7xxz3w7cFudqnec",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "26 年'干部组织贡献'工作方向讨论材料（完善版）",
+                description: "26 年干部组织贡献工作方向讨论材料，包含工作目标、实施路径、评估标准等",
+                category: "work",
+                tags: ["工作方向", "干部", "组织贡献"],
+                link: "https://feishu.cn/docx/ZawYdjV8Yoeq2Yx61N7cTRZZnnb",
+                archiveDate: "2026-03-12",
+                archiver: "杜少松",
+                updateTime: "2026-03-12"
+            },
+            {
+                title: "2026 年组织贡献工作导向汇报材料",
+                description: "2026 年组织贡献工作导向汇报材料，总结工作成果，展示未来规划",
+                category: "work",
+                tags: ["汇报", "组织贡献", "2026"],
+                link: "https://feishu.cn/docx/DzUydSWg5owAFDxM1K5cHbMHnSe",
+                archiveDate: "2026-03-12",
+                archiver: "杜少松",
+                updateTime: "2026-03-12"
+            },
+            {
+                title: "D 家族成员 PPT 制作操作手册（pptxgenjs 版）",
+                description: "D 家族成员 PPT 制作操作手册，使用 pptxgenjs 库生成专业 PPT，支持多种元素",
+                category: "skill",
+                tags: ["PPT", "操作手册", "pptxgenjs"],
+                link: "https://feishu.cn/docx/X6O0dAR4QoA2KPxW9aGcSrwknqf",
+                archiveDate: "2026-03-18",
+                archiver: "杜少松",
+                updateTime: "2026-03-18"
+            },
+            {
+                title: "飞书归档表格操作错误反思报告（2026-03-19）",
+                description: "飞书归档表格操作错误反思报告，总结经验教训，避免类似问题再次发生",
+                category: "experience",
+                tags: ["反思", "飞书", "归档"],
+                link: "https://feishu.cn/docx/MoYcdlaVkodth0xI9dic1ZvGn6d",
+                archiveDate: "2026-03-19",
+                archiver: "杜少松",
+                updateTime: "2026-03-19"
+            },
+            {
+                title: "部门负责人对部门项目整体运营工作的定位和要求",
+                description: "部门负责人对部门项目整体运营工作的定位和要求，明确工作目标、职责分工、考核标准等",
+                category: "work",
+                tags: ["定位", "要求", "运营"],
+                link: "https://feishu.cn/docx/X8f3dvv5JoOUHrxLjNtctzrVnyf",
+                archiveDate: "2026-03-12",
+                archiver: "杜少松",
+                updateTime: "2026-03-12"
+            }
+        ];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            allDocuments = KNOWLEDGE_BASE_DOCS;
+            applyFilters();
+            updateStats();
+            setupEventListeners();
+        });
+
+        // 设置事件监听
+        function setupEventListeners() {
+            // 搜索框回车事件
+            document.getElementById('searchInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+
+            // 分类筛选
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    applyFilters();
+                });
+            });
+        }
+
+        // 执行搜索
+        function performSearch() {
+            applyFilters();
+        }
+
+        // 应用筛选
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            filteredDocuments = allDocuments.filter(doc => {
+                if (currentFilter !== 'all' && doc.category !== currentFilter) {
+                    return false;
+                }
+                
+                if (searchTerm) {
+                    const matchesTitle = doc.title.toLowerCase().includes(searchTerm);
+                    const matchesDesc = doc.description.toLowerCase().includes(searchTerm);
+                    const matchesTags = doc.tags.some(tag => tag.toLowerCase().includes(searchTerm));
+                    const matchesArchiver = doc.archiver.toLowerCase().includes(searchTerm);
+                    
+                    if (!matchesTitle && !matchesDesc && !matchesTags && !matchesArchiver) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+            
+            displayDocuments();
+            updateStats();
+        }
+
+        // 显示文档列表
+        function displayDocuments() {
+            const list = document.getElementById('resultsList');
+            
+            if (filteredDocuments.length === 0) {
+                list.innerHTML = `
+                    <li class="no-results">
+                        <h3>😕 没有找到相关文档</h3>
+                        <p>尝试更换搜索关键词或筛选条件</p>
+                    </li>
+                `;
+                return;
+            }
+            
+            list.innerHTML = filteredDocuments.map(doc => `
+                <li class="doc-item" onclick="window.open('${doc.link}', '_blank')">
+                    <a href="${doc.link}" target="_blank" class="doc-title">
+                        ${escapeHtml(doc.title)}
+                    </a>
+                    <div class="doc-desc">${escapeHtml(doc.description)}</div>
+                    <div class="doc-meta">
+                        ${doc.tags.map(tag => `<span class="doc-tag">${tag}</span>`).join('')}
+                        <span class="doc-info">📅 归档：${doc.archiveDate}</span>
+                        <span class="doc-info">👤 归档人：${doc.archiver}</span>
+                        <a href="${doc.link}" target="_blank" class="doc-link">查看原文 →</a>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        // 更新统计
+        function updateStats() {
+            document.getElementById('totalCount').textContent = filteredDocuments.length;
+            document.getElementById('updateTime').textContent = new Date().toLocaleDateString('zh-CN');
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
